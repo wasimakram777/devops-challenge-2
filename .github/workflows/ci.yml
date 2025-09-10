@@ -1,22 +1,51 @@
 name: ci
+
 on:
-  push: { branches: [ main, master ] }
-  pull_request: { branches: [ main, master ] }
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: 'pnpm' }
-      - run: corepack enable
-      - run: cd packages/frontend && pnpm install
-      - run: cd packages/frontend && pnpm test -- --run
-      - run: cd packages/frontend && pnpm lint
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
 
-      - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.3', tools: composer }
-      - run: cd packages/backend && composer install --no-interaction --prefer-dist
-      - run: cd packages/backend && composer lint || true
+      - name: Enable corepack & install pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@latest --activate
+
+      - name: Install frontend deps
+        working-directory: packages/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Frontend tests
+        working-directory: packages/frontend
+        run: pnpm test -- --run
+
+      - name: Frontend lint
+        working-directory: packages/frontend
+        run: pnpm lint
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+
+      - name: Install backend deps
+        working-directory: packages/backend
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Backend lint
+        working-directory: packages/backend
+        run: composer lint || true
