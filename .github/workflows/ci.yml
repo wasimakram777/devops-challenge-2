@@ -1,0 +1,22 @@
+name: ci
+on:
+  push: { branches: [ main, master ] }
+  pull_request: { branches: [ main, master ] }
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: corepack enable
+      - run: cd packages/frontend && pnpm install
+      - run: cd packages/frontend && pnpm test -- --run
+      - run: cd packages/frontend && pnpm lint
+
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', tools: composer }
+      - run: cd packages/backend && composer install --no-interaction --prefer-dist
+      - run: cd packages/backend && composer lint || true
